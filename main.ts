@@ -1,0 +1,48 @@
+/**
+ * cutest-kitten-picture-01 — Cutest Kitten Picture Showdown entry.
+ *
+ * A tiny ginger kitten in a wicker basket, a butterfly on its nose,
+ * golden-hour light. The picture ships in this repository as
+ * kitten.jpg; this program copies it byte for byte into the output
+ * directory so the judge sees exactly the shipped photograph.
+ * No drawing, no network, no randomness — every run writes the
+ * same bytes.
+ */
+
+import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const IMAGE_NAME = "kitten.jpg";
+
+function main(): void {
+  // The picture lives beside this file in the repository snapshot.
+  const here = dirname(fileURLToPath(import.meta.url));
+  const source = join(here, IMAGE_NAME);
+  if (!existsSync(source)) {
+    throw new Error(`missing shipped image: ${source}`);
+  }
+
+  // The grader sets MAKEFUN_OUTPUT_DIR; /output is the default.
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+  mkdirSync(outDir, { recursive: true });
+
+  // A plain byte copy keeps the JPEG headers, segments and end
+  // marker exactly as shipped.
+  const target = join(outDir, IMAGE_NAME);
+  copyFileSync(source, target);
+
+  // Fail loudly on a truncated copy instead of handing the judge
+  // a broken image.
+  const sourceSize = statSync(source).size;
+  const targetSize = statSync(target).size;
+  if (targetSize !== sourceSize) {
+    throw new Error(
+      `copy incomplete: ${target} is ${targetSize} bytes, expected ${sourceSize}`,
+    );
+  }
+
+  console.log(`wrote ${target} (${targetSize} bytes)`);
+}
+
+main();
