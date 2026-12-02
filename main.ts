@@ -9,7 +9,13 @@
  * same bytes.
  */
 
-import { copyFileSync, existsSync, mkdirSync, statSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+} from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -40,6 +46,16 @@ function main(): void {
     throw new Error(
       `copy incomplete: ${target} is ${targetSize} bytes, expected ${sourceSize}`,
     );
+  }
+
+  // A JPEG must start with SOI (FF D8) and end with EOI (FF D9);
+  // refuse to hand the judge a file that is not a whole picture.
+  const bytes = readFileSync(target);
+  const startsJpeg = bytes[0] === 0xff && bytes[1] === 0xd8;
+  const endsJpeg =
+    bytes[bytes.length - 2] === 0xff && bytes[bytes.length - 1] === 0xd9;
+  if (!startsJpeg || !endsJpeg) {
+    throw new Error(`${target} is not a complete JPEG file`);
   }
 
   console.log(`wrote ${target} (${targetSize} bytes)`);
